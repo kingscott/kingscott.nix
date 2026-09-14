@@ -11,13 +11,17 @@ let
   '';
 in
 {
-  imports = [ ./hardware-configuration.nix ../../modules/wallabag.nix ];
+  imports = [ ./hardware-configuration.nix ../../modules/wallabag.nix ../../modules/vaultwarden.nix ];
 
   networking.hostName = "dbook";
 
   # Wallabag (read-it-later) runs here via oci-containers; see
   # modules/wallabag.nix for the container definitions migrated from the
   # old docker-compose stack.
+  #
+  # Vaultwarden (password server) runs here natively via services.vaultwarden;
+  # see modules/vaultwarden.nix. Its admin-panel secret lives in
+  # /var/lib/vaultwarden/admin.env on this host, not in the repo.
 
   # SSH access from the framework machine; its key is authorized for
   # key/config transfers between machines on the LAN.
