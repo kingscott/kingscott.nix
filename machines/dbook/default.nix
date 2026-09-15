@@ -1,7 +1,7 @@
 { pkgs, ... }:
 
 {
-  imports = [ ./hardware-configuration.nix ../../modules/wallabag.nix ../../modules/vaultwarden.nix ../../modules/miniflux.nix ];
+  imports = [ ./hardware-configuration.nix ../../modules/wallabag.nix ../../modules/vaultwarden.nix ../../modules/miniflux.nix ../../modules/homebridge.nix ];
 
   networking.hostName = "dbook";
 
