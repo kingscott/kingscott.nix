@@ -20,15 +20,13 @@
         drag = true;
         drag-lock = true;
         natural-scroll = true;
-        # Disable while typing, and while the trackpoint is in use. The FW13
-        # has no trackpoint, but dwtp is harmless and keeps this portable.
+        # Disable while typing, and while a trackpoint is in use.
         dwt = true;
         dwtp = true;
         # Smooth two-finger scrolling with the adaptive accel curve.
         scroll-method = "two-finger";
         accel-profile = "adaptive";
-        # The Framework 13 pad is one large physical button, so drive clicks by
-        # finger count instead of click zones: 2 fingers = right-click,
+        # Drive clicks by finger count instead of click zones: 2 fingers = right-click,
         # 3 fingers = middle-click. Multi-finger taps follow the same mapping.
         click-method = "clickfinger";
         tap-button-map = "left-right-middle";

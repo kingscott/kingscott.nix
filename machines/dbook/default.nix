@@ -15,7 +15,7 @@ in
 
   networking.hostName = "dbook";
 
-  # SSH access from the framework machine; its key is authorized for
+  # SSH access from the framebook laptop; its key is authorized for
   # key/config transfers between machines on the LAN.
   services.openssh = {
     enable = true;
