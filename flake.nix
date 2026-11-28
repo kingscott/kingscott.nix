@@ -5,7 +5,6 @@
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    nixos-hardware.url = "github:NixOS/nixos-hardware";
     claude-desktop.url = "github:aaddrick/claude-desktop-debian";
     niri = {
       url = "github:sodiboo/niri-flake";
@@ -20,7 +19,7 @@
     };
   };
 
-  outputs = { self, nixpkgs, home-manager, nixos-hardware, claude-desktop, niri, zen-browser, ... }:
+  outputs = { self, nixpkgs, home-manager, claude-desktop, niri, zen-browser, ... }:
     let
       # Shared across every machine: desktop, packages, window manager, and
       # home-manager wiring. Per-machine hardware lives under ./machines/<name>.
@@ -65,17 +64,6 @@
           ./machines/dbook
           {
             home-manager.users.kingscott.imports = [ ./home ./machines/dbook/home.nix ];
-          }
-        ];
-      };
-
-      nixosConfigurations.framework = nixpkgs.lib.nixosSystem {
-        system = "x86_64-linux";
-        modules = sharedModules ++ [
-          ./machines/framework
-          nixos-hardware.nixosModules.framework-13-7040-amd
-          {
-            home-manager.users.kingscott.imports = [ ./home ];
           }
         ];
       };
