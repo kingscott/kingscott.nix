@@ -5,7 +5,7 @@
 #   WD SN770 NVMe     pool "flash": the system (root, nix, var, home) and app data
 #   Samsung 860 EVO   pool "roon": the Roon music library
 #   LSI HBA disks     pool "storage0": media, imported from the old TrueNAS VM
-#   ADATA SX930       the old Proxmox install, left untouched as a fallback
+#   ADATA SX930       the old Proxmox install, wiped once ahs is settled
 #
 # /etc/nixos on ahs is a clone of this repo. To update:
 #   sudo git -C /etc/nixos pull && sudo nixos-rebuild switch
@@ -16,7 +16,7 @@
 
   networking.hostName = "ahs";
   # Same host ID as the old Proxmox install, so the roon pool imports without
-  # -f. The installer sets the same ID before it creates the flash pool.
+  # -f. The installer exports flash before the first boot.
   networking.hostId = "ed1d4873";
 
   boot.loader = {
