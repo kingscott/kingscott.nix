@@ -5,7 +5,8 @@
 #   WD SN770 NVMe     pool "flash": the system (root, nix, var, home) and app data
 #   Samsung 860 EVO   pool "roon": the Roon music library
 #   LSI HBA disks     pool "storage0": media, imported from the old TrueNAS VM
-#   ADATA SX930       the old Proxmox install, wiped once ahs is settled
+#   ADATA SX930       pool "adata": adata/flash-backup, the old NVMe copied over
+#                     during the install. Free once that copy is destroyed.
 #
 # /etc/nixos on ahs is a clone of this repo. To update:
 #   sudo git -C /etc/nixos pull && sudo nixos-rebuild switch
@@ -27,8 +28,8 @@
     };
   };
 
-  # The root pool is the only pool imported for now. roon and storage0 are
-  # added once the system is up (storage0 needs a one-time `zpool import -f`
+  # The root pool is the only pool imported for now. roon, adata and storage0
+  # are added once the system is up (storage0 needs a one-time `zpool import -f`
   # because TrueNAS imported it last).
   boot.supportedFilesystems = [ "zfs" ];
   services.zfs.autoScrub.enable = true;
