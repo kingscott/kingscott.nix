@@ -1,0 +1,91 @@
+# ahs: home server (Threadripper 2950X, 32 GB). Headless and standalone: no
+# modules shared with the laptops.
+#
+# Disks:
+#   WD SN770 NVMe     pool "flash": the system (root, nix, var, home) and app data
+#   Samsung 860 EVO   pool "roon": the Roon music library
+#   LSI HBA disks     pool "storage0": media, imported from the old TrueNAS VM
+#   ADATA SX930       the old Proxmox install, left untouched as a fallback
+#
+# /etc/nixos on ahs is a clone of this repo. To update:
+#   sudo git -C /etc/nixos pull && sudo nixos-rebuild switch
+{ pkgs, ... }:
+
+{
+  imports = [ ./hardware-configuration.nix ];
+
+  networking.hostName = "ahs";
+  # Same host ID as the old Proxmox install, so the roon pool imports without
+  # -f. The installer sets the same ID before it creates the flash pool.
+  networking.hostId = "ed1d4873";
+
+  boot.loader = {
+    efi.canTouchEfiVariables = true;
+    systemd-boot = {
+      enable = true;
+      configurationLimit = 10;
+    };
+  };
+
+  # The root pool is the only pool imported for now. roon and storage0 are
+  # added once the system is up (storage0 needs a one-time `zpool import -f`
+  # because TrueNAS imported it last).
+  boot.supportedFilesystems = [ "zfs" ];
+  services.zfs.autoScrub.enable = true;
+  services.zfs.trim.enable = true;
+  zramSwap.enable = true;
+
+  time.timeZone = "America/Toronto";
+  i18n.defaultLocale = "en_CA.UTF-8";
+
+  nix.settings.experimental-features = [ "nix-command" "flakes" ];
+  nix.settings.auto-optimise-store = true;
+  nix.gc = {
+    automatic = true;
+    dates = "weekly";
+    options = "--delete-older-than 14d";
+  };
+
+  # ahs.local on the LAN. modules/avahi.nix uses option names that 26.11
+  # renamed, so this host sets its own.
+  services.avahi = {
+    enable = true;
+    nssmdns4 = true;
+    openFirewall = true;
+    settings.publish = {
+      disable-publishing = false;
+      publish-addresses = true;
+      publish-workstation = true;
+    };
+  };
+
+  services.openssh = {
+    enable = true;
+    openFirewall = true;
+    settings = {
+      PasswordAuthentication = false;
+      PermitRootLogin = "no";
+    };
+  };
+
+  users.users.kingscott = {
+    isNormalUser = true;
+    description = "Scott King";
+    extraGroups = [ "wheel" ];
+    openssh.authorizedKeys.keys = [
+      "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIPCvo9n8iKckTVwA+nARt2C9QDP+UHRY2f/UqFt+NOhy"
+    ];
+  };
+
+  environment.systemPackages = with pkgs; [
+    btop
+    git
+    pciutils
+    rsync
+    smartmontools
+    usbutils
+    vim
+  ];
+
+  system.stateVersion = "26.11";
+}
