@@ -34,6 +34,8 @@
     user = "kingscott";
     group = "users";
   };
+  # Roon ARC (remote access). The router forwards this port here.
+  networking.firewall.allowedTCPPorts = [ 55000 ];
 
   services.tailscale = {
     enable = true;
