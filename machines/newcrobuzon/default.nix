@@ -156,6 +156,7 @@
     };
   # prowlarr reaches sonarr and radarr over the veth.
   networking.firewall.interfaces.veth-mullvad.allowedTCPPorts = [ 7878 8989 ];
+  networking.dhcpcd.denyInterfaces = [ "veth-mullvad" ];
 
   # Media apps, with their data from the old Docker setup. qBittorrent, sonarr
   # and radarr run as kingscott, as the containers did. All of them see
