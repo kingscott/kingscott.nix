@@ -91,6 +91,96 @@
   };
   networking.firewall.allowedUDPPorts = [ 53 ];
 
+  # Mullvad over WireGuard, in its own network namespace. qBittorrent and
+  # prowlarr run inside it, so the tunnel is their only way out: if it drops,
+  # they have no internet. The namespace also has a veth pair to the host
+  # (host 10.200.0.1, namespace 10.200.0.2), which only reaches the host.
+  # The private key is a root-only file, not in this repo.
+  networking.wireguard.interfaces.mullvad = {
+    interfaceNamespace = "mullvad";
+    ips = [ "10.70.238.99/32" ];
+    privateKeyFile = "/etc/wireguard/mullvad.key";
+    peers = [
+      {
+        name = "ca-tor-wg-204";
+        publicKey = "APcoI2H2zdWIMdVYXslcJm4zzgePc4PESsDHgkm0UnQ=";
+        endpoint = "23.234.85.127:51820";
+        allowedIPs = [ "0.0.0.0/0" ];
+      }
+    ];
+  };
+  # Mullvad's DNS server, only reachable through the tunnel.
+  environment.etc."netns/mullvad/resolv.conf".text = "nameserver 10.64.0.1\n";
+  systemd.services =
+    let
+      inMullvad = {
+        requires = [ "wireguard-mullvad.service" ];
+        after = [ "wireguard-mullvad.service" ];
+        serviceConfig = {
+          NetworkNamespacePath = "/run/netns/mullvad";
+          BindReadOnlyPaths = [ "/etc/netns/mullvad/resolv.conf:/etc/resolv.conf" ];
+          # nscd answers lookups from the host's network, outside the tunnel.
+          InaccessiblePaths = [ "-/run/nscd" ];
+        };
+      };
+    in
+    {
+      netns-mullvad = {
+        description = "Network namespace for Mullvad";
+        before = [ "wireguard-mullvad.service" ];
+        path = [ pkgs.iproute2 ];
+        serviceConfig = {
+          Type = "oneshot";
+          RemainAfterExit = true;
+        };
+        script = ''
+          ip netns add mullvad
+          ip -n mullvad link set lo up
+          ip link add veth-mullvad type veth peer name veth0 netns mullvad
+          ip addr add 10.200.0.1/30 dev veth-mullvad
+          ip link set veth-mullvad up
+          ip -n mullvad addr add 10.200.0.2/30 dev veth0
+          ip -n mullvad link set veth0 up
+        '';
+        postStop = ''
+          ip link del veth-mullvad || true
+          ip netns del mullvad || true
+        '';
+      };
+      wireguard-mullvad = {
+        requires = [ "netns-mullvad.service" ];
+        after = [ "netns-mullvad.service" ];
+      };
+      qbittorrent = inMullvad;
+      prowlarr = inMullvad;
+    };
+  # prowlarr reaches sonarr and radarr over the veth.
+  networking.firewall.interfaces.veth-mullvad.allowedTCPPorts = [ 7878 8989 ];
+
+  # Media apps, with their data from the old Docker setup. qBittorrent, sonarr
+  # and radarr run as kingscott, as the containers did. All of them see
+  # /lightbox at the same path as before.
+  services.qbittorrent = {
+    enable = true;
+    user = "kingscott";
+    group = "users";
+    webuiPort = 9091;
+    torrentingPort = 6881;
+  };
+  services.prowlarr.enable = true;
+  services.sonarr = {
+    enable = true;
+    openFirewall = true;
+    user = "kingscott";
+    group = "users";
+  };
+  services.radarr = {
+    enable = true;
+    openFirewall = true;
+    user = "kingscott";
+    group = "users";
+  };
+
   # File shares, as on the old sansscreen container. Everything written through
   # a share belongs to kingscott:users. The Samba password came over in
   # /var/lib/samba/private/passdb.tdb.
