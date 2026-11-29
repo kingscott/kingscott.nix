@@ -10,7 +10,7 @@
 #
 # /etc/nixos on newcrobuzon is a clone of this repo. To update:
 #   sudo git -C /etc/nixos pull && sudo nixos-rebuild switch
-{ pkgs, ... }:
+{ lib, pkgs, ... }:
 
 {
   imports = [ ./hardware-configuration.nix ];
@@ -21,6 +21,19 @@
   networking.hostId = "ed1d4873";
 
   # DHCP. The UniFi gateway reserves 192.168.5.100 for this machine.
+
+  # Unfree packages, allowed by name.
+  nixpkgs.config.allowUnfreePredicate = pkg:
+    builtins.elem (lib.getName pkg) [ "roon-server" ];
+
+  # Runs as kingscott: the music in /music and the backups in
+  # /home/kingscott/RoonBackups belong to kingscott.
+  services.roon-server = {
+    enable = true;
+    openFirewall = true;
+    user = "kingscott";
+    group = "users";
+  };
 
   services.tailscale = {
     enable = true;
