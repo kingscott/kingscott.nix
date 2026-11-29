@@ -45,6 +45,12 @@
   };
   # Roon ARC (remote access). The router forwards this port here.
   networking.firewall.allowedTCPPorts = [ 55000 ];
+  # Accept everything from the LAN. Sonos and AirPlay speakers connect back to
+  # Roon on random ports, so no fixed list of ports covers them. Traffic from
+  # outside still only reaches the ports the router forwards.
+  networking.firewall.extraCommands = ''
+    iptables -A nixos-fw -s 192.168.4.0/22 -j nixos-fw-accept
+  '';
 
   # File shares, as on the old sansscreen container. Everything written through
   # a share belongs to kingscott:users. The Samba password came over in
