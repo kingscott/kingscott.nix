@@ -101,6 +101,15 @@ in
     enable = true;
     openFirewall = true;
     settings.http.address = "0.0.0.0:3000";
+    # Answer DNS only for the server itself, the LAN and the tailnet, even if
+    # port 53 is ever forwarded from the internet.
+    settings.dns.allowed_clients = [
+      "127.0.0.1"
+      "::1"
+      "192.168.4.0/22"
+      "100.64.0.0/10"
+      "fd7a:115c:a1e0::/48"
+    ];
   };
   networking.firewall.allowedUDPPorts = [ 53 ];
 
