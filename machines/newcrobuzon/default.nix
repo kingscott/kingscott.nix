@@ -187,7 +187,8 @@
   };
 
   environment.systemPackages = with pkgs; [
-    btop
+    # Finds the NVIDIA library in /run/opengl-driver, so btop shows the GPU.
+    (btop.override { cudaSupport = true; })
     git
     pciutils
     rsync
