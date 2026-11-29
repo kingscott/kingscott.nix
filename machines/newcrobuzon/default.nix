@@ -24,7 +24,22 @@
 
   # Unfree packages, allowed by name.
   nixpkgs.config.allowUnfreePredicate = pkg:
-    builtins.elem (lib.getName pkg) [ "roon-server" ];
+    builtins.elem (lib.getName pkg) [
+      "nvidia-kernel-modules"
+      "nvidia-x11"
+      "roon-server"
+    ];
+
+  # GTX 1060 (Pascal), for Jellyfin's hardware transcoding. 580 is the last
+  # driver series for Pascal, and the open kernel modules don't support it.
+  # Listing the driver here doesn't start an X server.
+  services.xserver.videoDrivers = [ "nvidia" ];
+  hardware.graphics.enable = true;
+  hardware.nvidia = {
+    branch = "legacy_580";
+    open = false;
+    nvidiaSettings = false;
+  };
 
   # Runs as kingscott: the music in /music and the backups in
   # /home/kingscott/RoonBackups belong to kingscott.
