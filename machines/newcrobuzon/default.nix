@@ -58,8 +58,10 @@
       };
     };
   };
-  # Roon ARC (remote access). The router forwards this port here.
-  networking.firewall.allowedTCPPorts = [ 55000 ];
+  networking.firewall.allowedTCPPorts = [
+    53 # AdGuard DNS
+    55000 # Roon ARC (remote access). The router forwards this port here.
+  ];
   # Accept everything from the LAN. Sonos and AirPlay speakers connect back to
   # Roon on random ports, so no fixed list of ports covers them. Traffic from
   # outside still only reaches the ports the router forwards.
@@ -78,6 +80,16 @@
   # New files in /lightbox aren't readable by others (default ACL), so Jellyfin
   # reads the media through the users group.
   users.users.jellyfin.extraGroups = [ "users" ];
+
+  # AdGuard Home, with the config and data from the old LXC in
+  # /var/lib/private/AdGuardHome. Changes made in its web UI are kept; only the
+  # UI address below is set here, since Caddy takes port 80.
+  services.adguardhome = {
+    enable = true;
+    openFirewall = true;
+    settings.http.address = "0.0.0.0:3000";
+  };
+  networking.firewall.allowedUDPPorts = [ 53 ];
 
   # File shares, as on the old sansscreen container. Everything written through
   # a share belongs to kingscott:users. The Samba password came over in
