@@ -212,6 +212,80 @@ in
   ];
   systemd.services.bookorbit-migrate.serviceConfig.BindPaths = [ "/var/lib/bookorbit:/data" ];
 
+  # Supernote's private cloud, the one app left in Docker. Its compose and .env
+  # files are in /docker/homelab/supernote and its data in /docker/supernote.
+  virtualisation.docker.enable = true;
+  systemd.services.supernote = {
+    description = "Supernote private cloud (Docker Compose)";
+    requires = [ "docker.service" ];
+    after = [ "docker.service" "network-online.target" ];
+    wants = [ "network-online.target" ];
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      WorkingDirectory = "/docker/homelab/supernote";
+      ExecStart = "${pkgs.docker}/bin/docker compose up -d";
+      ExecStop = "${pkgs.docker}/bin/docker compose down";
+    };
+  };
+
+  # Reverse proxy for the u00dok.ca sites. The names point at the Tailscale
+  # address (walla goes through Cloudflare's proxy), so certificates use the
+  # Cloudflare DNS challenge. The token is in a root-only file, not in this repo,
+  # shared with cloudflare-ddns.
+  services.caddy = {
+    enable = true;
+    openFirewall = true;
+    package = pkgs.caddy.withPlugins {
+      plugins = [ "github.com/caddy-dns/cloudflare@v0.2.4" ];
+      hash = "sha256-rpvV/CHi6aqTqJbMtoSDuOUIENkhOdXwbOiXtOkJEmw=";
+    };
+    environmentFile = "/etc/cloudflare/api-token.env";
+    globalConfig = "acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}";
+    virtualHosts =
+      let
+        proxy = target: { extraConfig = "reverse_proxy ${target}"; };
+      in
+      {
+        "adguard.u00dok.ca" = proxy "127.0.0.1:3000";
+        "bo.u00dok.ca" = proxy "127.0.0.1:3889";
+        "dl.u00dok.ca" = proxy "10.200.0.2:9091";
+        "mealie.u00dok.ca" = proxy "127.0.0.1:9925";
+        "sn.u00dok.ca" = proxy "127.0.0.1:19072";
+        "miniflux.u00dok.ca" = proxy "192.168.4.36:8081";
+        "vw.u00dok.ca" = proxy "192.168.4.36:8222";
+        "walla.u00dok.ca" = proxy "192.168.4.36:8080";
+        # sonarr and radarr under their URL bases, prowlarr for the rest.
+        "r.u00dok.ca".extraConfig = ''
+          handle /sonarr* {
+            reverse_proxy 127.0.0.1:8989
+          }
+          handle /radarr* {
+            reverse_proxy 127.0.0.1:7878
+          }
+          handle {
+            reverse_proxy 10.200.0.2:9696
+          }
+        '';
+        # No buffering, for video streams.
+        "stream.u00dok.ca".extraConfig = ''
+          reverse_proxy 127.0.0.1:8096 {
+            flush_interval -1
+          }
+        '';
+      };
+  };
+
+  # Keeps walla.u00dok.ca pointed at the home IP, through Cloudflare's proxy.
+  services.cloudflare-ddns = {
+    enable = true;
+    credentialsFile = "/etc/cloudflare/api-token.env";
+    domains = [ "walla.u00dok.ca" ];
+    proxied = "true";
+    provider.ipv6 = "none";
+  };
+
   # File shares, as on the old sansscreen container. Everything written through
   # a share belongs to kingscott:users. The Samba password came over in
   # /var/lib/samba/private/passdb.tdb.
