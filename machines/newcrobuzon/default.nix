@@ -12,6 +12,19 @@
 #   sudo git -C /etc/nixos pull && sudo nixos-rebuild switch
 { lib, pkgs, ... }:
 
+let
+  # Runs a service inside the Mullvad namespace (see below), with Mullvad's DNS.
+  inMullvad = {
+    requires = [ "wireguard-mullvad.service" ];
+    after = [ "wireguard-mullvad.service" ];
+    serviceConfig = {
+      NetworkNamespacePath = "/run/netns/mullvad";
+      BindReadOnlyPaths = [ "/etc/netns/mullvad/resolv.conf:/etc/resolv.conf" ];
+      # nscd answers lookups from the host's network, outside the tunnel.
+      InaccessiblePaths = [ "-/run/nscd" ];
+    };
+  };
+in
 {
   imports = [ ./hardware-configuration.nix ];
 
@@ -111,49 +124,34 @@
   };
   # Mullvad's DNS server, only reachable through the tunnel.
   environment.etc."netns/mullvad/resolv.conf".text = "nameserver 10.64.0.1\n";
-  systemd.services =
-    let
-      inMullvad = {
-        requires = [ "wireguard-mullvad.service" ];
-        after = [ "wireguard-mullvad.service" ];
-        serviceConfig = {
-          NetworkNamespacePath = "/run/netns/mullvad";
-          BindReadOnlyPaths = [ "/etc/netns/mullvad/resolv.conf:/etc/resolv.conf" ];
-          # nscd answers lookups from the host's network, outside the tunnel.
-          InaccessiblePaths = [ "-/run/nscd" ];
-        };
-      };
-    in
-    {
-      netns-mullvad = {
-        description = "Network namespace for Mullvad";
-        before = [ "wireguard-mullvad.service" ];
-        path = [ pkgs.iproute2 ];
-        serviceConfig = {
-          Type = "oneshot";
-          RemainAfterExit = true;
-        };
-        script = ''
-          ip netns add mullvad
-          ip -n mullvad link set lo up
-          ip link add veth-mullvad type veth peer name veth0 netns mullvad
-          ip addr add 10.200.0.1/30 dev veth-mullvad
-          ip link set veth-mullvad up
-          ip -n mullvad addr add 10.200.0.2/30 dev veth0
-          ip -n mullvad link set veth0 up
-        '';
-        postStop = ''
-          ip link del veth-mullvad || true
-          ip netns del mullvad || true
-        '';
-      };
-      wireguard-mullvad = {
-        requires = [ "netns-mullvad.service" ];
-        after = [ "netns-mullvad.service" ];
-      };
-      qbittorrent = inMullvad;
-      prowlarr = inMullvad;
+  systemd.services.netns-mullvad = {
+    description = "Network namespace for Mullvad";
+    before = [ "wireguard-mullvad.service" ];
+    path = [ pkgs.iproute2 ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
     };
+    script = ''
+      ip netns add mullvad
+      ip -n mullvad link set lo up
+      ip link add veth-mullvad type veth peer name veth0 netns mullvad
+      ip addr add 10.200.0.1/30 dev veth-mullvad
+      ip link set veth-mullvad up
+      ip -n mullvad addr add 10.200.0.2/30 dev veth0
+      ip -n mullvad link set veth0 up
+    '';
+    postStop = ''
+      ip link del veth-mullvad || true
+      ip netns del mullvad || true
+    '';
+  };
+  systemd.services.wireguard-mullvad = {
+    requires = [ "netns-mullvad.service" ];
+    after = [ "netns-mullvad.service" ];
+  };
+  systemd.services.qbittorrent = inMullvad;
+  systemd.services.prowlarr = inMullvad;
   # prowlarr reaches sonarr and radarr over the veth.
   networking.firewall.interfaces.veth-mullvad.allowedTCPPorts = [ 7878 8989 ];
   networking.dhcpcd.denyInterfaces = [ "veth-mullvad" ];
@@ -181,6 +179,38 @@
     user = "kingscott";
     group = "users";
   };
+
+  # Mealie, with the SQLite database and files from the old Docker volume in
+  # /var/lib/private/mealie. Same port as before.
+  services.mealie = {
+    enable = true;
+    port = 9925;
+    openFirewall = true;
+    settings = {
+      ALLOW_SIGNUP = "false";
+      BASE_URL = "https://mealie.u00dok.ca";
+    };
+  };
+
+  # BookOrbit, with its database restored from the old container's dump and its
+  # files in /var/lib/bookorbit. The database stores the container's paths, so
+  # the service still sees its data at /data and the books at /books. The
+  # secrets from the old .env are in a root-only file, not in this repo.
+  services.bookorbit = {
+    enable = true;
+    openFirewall = true;
+    environment = {
+      PORT = 3889;
+      APP_DATA_PATH = "/data";
+      APP_URL = "http://192.168.5.100:3889";
+    };
+    environmentFile = "/etc/bookorbit/secrets.env";
+  };
+  systemd.services.bookorbit.serviceConfig.BindPaths = [
+    "/var/lib/bookorbit:/data"
+    "/var/lib/bookorbit/books:/books"
+  ];
+  systemd.services.bookorbit-migrate.serviceConfig.BindPaths = [ "/var/lib/bookorbit:/data" ];
 
   # File shares, as on the old sansscreen container. Everything written through
   # a share belongs to kingscott:users. The Samba password came over in
