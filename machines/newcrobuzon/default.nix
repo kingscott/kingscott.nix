@@ -221,23 +221,27 @@ in
   ];
   systemd.services.bookorbit-migrate.serviceConfig.BindPaths = [ "/var/lib/bookorbit:/data" ];
 
-  # Supernote's private cloud, the one app left in Docker. Its compose and .env
-  # files are in /docker/homelab/supernote and its data in /docker/supernote.
+  # Supernote's private cloud, the one app left in Docker. The compose file is
+  # supernote/docker-compose.yml. Its passwords are in /etc/supernote/supernote.env
+  # (root only, not in this repo) and its data in /docker/supernote.
   virtualisation.docker.enable = true;
-  systemd.services.supernote = {
-    description = "Supernote private cloud (Docker Compose)";
-    requires = [ "docker.service" ];
-    after = [ "docker.service" "network-online.target" ];
-    wants = [ "network-online.target" ];
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-      WorkingDirectory = "/docker/homelab/supernote";
-      ExecStart = "${pkgs.docker}/bin/docker compose up -d";
-      ExecStop = "${pkgs.docker}/bin/docker compose down";
+  systemd.services.supernote =
+    let
+      compose = "${pkgs.docker}/bin/docker compose --project-name supernote --file ${./supernote/docker-compose.yml} --env-file /etc/supernote/supernote.env";
+    in
+    {
+      description = "Supernote private cloud (Docker Compose)";
+      requires = [ "docker.service" ];
+      after = [ "docker.service" "network-online.target" ];
+      wants = [ "network-online.target" ];
+      wantedBy = [ "multi-user.target" ];
+      serviceConfig = {
+        Type = "oneshot";
+        RemainAfterExit = true;
+        ExecStart = "${compose} up -d";
+        ExecStop = "${compose} down";
+      };
     };
-  };
 
   # Reverse proxy for the u00dok.ca sites. The names point at the Tailscale
   # address (walla goes through Cloudflare's proxy), so certificates use the
