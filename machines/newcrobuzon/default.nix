@@ -263,19 +263,28 @@ in
           abort
         }
       }
+      # Same, but over Tailscale only Scott's devices: scanelle-apple-tv,
+      # scotts-iphone, scotts-ipad-pro, framebook, dbook and newcrobuzon. Other
+      # people's devices on the tailnet only get Jellyfin.
+      (scott) {
+        @outside not remote_ip 100.103.176.35 100.91.113.67 100.123.8.42 100.119.212.45 100.92.129.128 100.69.6.50 192.168.4.0/22
+        handle @outside {
+          abort
+        }
+      }
     '';
     virtualHosts = lib.mapAttrs (_: config: { extraConfig = "import cloudflare\n" + config; }) {
-      "adguard.u00dok.ca" = "import private\nreverse_proxy 127.0.0.1:3000";
-      "bo.u00dok.ca" = "import private\nreverse_proxy 127.0.0.1:3889";
-      "dl.u00dok.ca" = "import private\nreverse_proxy 10.200.0.2:9091";
+      "adguard.u00dok.ca" = "import scott\nreverse_proxy 127.0.0.1:3000";
+      "bo.u00dok.ca" = "import scott\nreverse_proxy 127.0.0.1:3889";
+      "dl.u00dok.ca" = "import scott\nreverse_proxy 10.200.0.2:9091";
       "mealie.u00dok.ca" = "reverse_proxy 127.0.0.1:9925";
-      "sn.u00dok.ca" = "import private\nreverse_proxy 127.0.0.1:19072";
+      "sn.u00dok.ca" = "import scott\nreverse_proxy 127.0.0.1:19072";
       "miniflux.u00dok.ca" = "reverse_proxy 192.168.4.36:8081";
       "vw.u00dok.ca" = "reverse_proxy 192.168.4.36:8222";
       "walla.u00dok.ca" = "reverse_proxy 192.168.4.36:8080";
       # sonarr and radarr under their URL bases, prowlarr for the rest.
       "r.u00dok.ca" = ''
-        import private
+        import scott
         handle /sonarr* {
           reverse_proxy 127.0.0.1:8989
         }
