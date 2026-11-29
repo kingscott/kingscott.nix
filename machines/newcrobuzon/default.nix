@@ -33,6 +33,15 @@
     openFirewall = true;
     user = "kingscott";
     group = "users";
+    # Roon can't update itself from the Nix store, and Roon ARC refuses an old
+    # server. Remove this once nixpkgs has 2.75.1727 or newer.
+    package = pkgs.roon-server.overrideAttrs {
+      version = "2.75.1727";
+      src = pkgs.fetchurl {
+        url = "https://download.roonlabs.com/updates/production/RoonServer_linuxx64_207501727.tar.bz2";
+        hash = "sha256-8ZAKUAkoVPwfErikKJrAcMDvLlsSI/Yse/Ae5WpW3Xo=";
+      };
+    };
   };
   # Roon ARC (remote access). The router forwards this port here.
   networking.firewall.allowedTCPPorts = [ 55000 ];
