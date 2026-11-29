@@ -20,6 +20,20 @@
   # -f. The installer exports flash before the first boot.
   networking.hostId = "ed1d4873";
 
+  # Static address on the onboard NIC, the same one Proxmox had. The second NIC
+  # (enp6s0) is not used.
+  networking.useDHCP = false;
+  networking.interfaces.enp4s0.ipv4.addresses = [
+    { address = "192.168.5.100"; prefixLength = 22; }
+  ];
+  networking.defaultGateway = "192.168.4.1";
+  networking.nameservers = [ "1.1.1.1" "1.0.0.1" ];
+
+  services.tailscale = {
+    enable = true;
+    openFirewall = true;
+  };
+
   boot.loader = {
     efi.canTouchEfiVariables = true;
     systemd-boot = {
