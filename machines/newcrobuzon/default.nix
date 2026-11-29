@@ -253,18 +253,29 @@ in
           propagation_timeout -1
         }
       }
+      # For sites meant only for Tailscale and the LAN. Their names point at the
+      # Tailscale address, but the router forwards 443 here for the public
+      # sites, so anyone can reach them through the home IP. Comes first, since
+      # Caddy picks the first matching handle block.
+      (private) {
+        @outside not remote_ip 100.64.0.0/10 fd7a:115c:a1e0::/48 192.168.4.0/22
+        handle @outside {
+          abort
+        }
+      }
     '';
     virtualHosts = lib.mapAttrs (_: config: { extraConfig = "import cloudflare\n" + config; }) {
-      "adguard.u00dok.ca" = "reverse_proxy 127.0.0.1:3000";
-      "bo.u00dok.ca" = "reverse_proxy 127.0.0.1:3889";
-      "dl.u00dok.ca" = "reverse_proxy 10.200.0.2:9091";
+      "adguard.u00dok.ca" = "import private\nreverse_proxy 127.0.0.1:3000";
+      "bo.u00dok.ca" = "import private\nreverse_proxy 127.0.0.1:3889";
+      "dl.u00dok.ca" = "import private\nreverse_proxy 10.200.0.2:9091";
       "mealie.u00dok.ca" = "reverse_proxy 127.0.0.1:9925";
-      "sn.u00dok.ca" = "reverse_proxy 127.0.0.1:19072";
+      "sn.u00dok.ca" = "import private\nreverse_proxy 127.0.0.1:19072";
       "miniflux.u00dok.ca" = "reverse_proxy 192.168.4.36:8081";
       "vw.u00dok.ca" = "reverse_proxy 192.168.4.36:8222";
       "walla.u00dok.ca" = "reverse_proxy 192.168.4.36:8080";
       # sonarr and radarr under their URL bases, prowlarr for the rest.
       "r.u00dok.ca" = ''
+        import private
         handle /sonarr* {
           reverse_proxy 127.0.0.1:8989
         }
@@ -277,6 +288,7 @@ in
       '';
       # No buffering, for video streams.
       "stream.u00dok.ca" = ''
+        import private
         reverse_proxy 127.0.0.1:8096 {
           flush_interval -1
         }
