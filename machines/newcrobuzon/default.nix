@@ -42,9 +42,11 @@
     };
   };
 
-  # The root pool is the only pool imported for now. roon and storage0 are
-  # added once the system is up (storage0 needs a one-time `zpool import -f`
-  # because TrueNAS imported it last).
+  # Media pools, imported at boot. Mount points are ZFS properties:
+  #   storage0/lightbox        /lightbox
+  #   roon/subvol-103-disk-0   /music
+  # Neither pool gets `zpool upgrade`, so TrueNAS and Proxmox can still use them.
+  boot.zfs.extraPools = [ "roon" "storage0" ];
   boot.supportedFilesystems = [ "zfs" ];
   services.zfs.autoScrub.enable = true;
   services.zfs.trim.enable = true;
