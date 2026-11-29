@@ -242,39 +242,46 @@ in
       hash = "sha256-rpvV/CHi6aqTqJbMtoSDuOUIENkhOdXwbOiXtOkJEmw=";
     };
     environmentFile = "/etc/cloudflare/api-token.env";
-    globalConfig = "acme_dns cloudflare {env.CLOUDFLARE_API_TOKEN}";
-    virtualHosts =
-      let
-        proxy = target: { extraConfig = "reverse_proxy ${target}"; };
-      in
-      {
-        "adguard.domain" = proxy "127.0.0.1:3000";
-        "bo.domain" = proxy "127.0.0.1:3889";
-        "dl.domain" = proxy "10.200.0.2:9091";
-        "mealie.domain" = proxy "127.0.0.1:9925";
-        "sn.domain" = proxy "127.0.0.1:19072";
-        "miniflux.domain" = proxy "192.168.4.36:8081";
-        "vw.domain" = proxy "192.168.4.36:8222";
-        "walla.domain" = proxy "192.168.4.36:8080";
-        # sonarr and radarr under their URL bases, prowlarr for the rest.
-        "r.domain".extraConfig = ''
-          handle /sonarr* {
-            reverse_proxy 127.0.0.1:8989
-          }
-          handle /radarr* {
-            reverse_proxy 127.0.0.1:7878
-          }
-          handle {
-            reverse_proxy 10.200.0.2:9696
-          }
-        '';
-        # No buffering, for video streams.
-        "stream.domain".extraConfig = ''
-          reverse_proxy 127.0.0.1:8096 {
-            flush_interval -1
-          }
-        '';
-      };
+    # Outbound DNS from this network is redirected to Google's resolver, so
+    # Caddy can't see its challenge records at Cloudflare. It waits a fixed
+    # time instead of checking; Let's Encrypt checks from its own network.
+    extraConfig = ''
+      (cloudflare) {
+        tls {
+          dns cloudflare {env.CLOUDFLARE_API_TOKEN}
+          propagation_delay 30s
+          propagation_timeout -1
+        }
+      }
+    '';
+    virtualHosts = lib.mapAttrs (_: config: { extraConfig = "import cloudflare\n" + config; }) {
+      "adguard.domain" = "reverse_proxy 127.0.0.1:3000";
+      "bo.domain" = "reverse_proxy 127.0.0.1:3889";
+      "dl.domain" = "reverse_proxy 10.200.0.2:9091";
+      "mealie.domain" = "reverse_proxy 127.0.0.1:9925";
+      "sn.domain" = "reverse_proxy 127.0.0.1:19072";
+      "miniflux.domain" = "reverse_proxy 192.168.4.36:8081";
+      "vw.domain" = "reverse_proxy 192.168.4.36:8222";
+      "walla.domain" = "reverse_proxy 192.168.4.36:8080";
+      # sonarr and radarr under their URL bases, prowlarr for the rest.
+      "r.domain" = ''
+        handle /sonarr* {
+          reverse_proxy 127.0.0.1:8989
+        }
+        handle /radarr* {
+          reverse_proxy 127.0.0.1:7878
+        }
+        handle {
+          reverse_proxy 10.200.0.2:9696
+        }
+      '';
+      # No buffering, for video streams.
+      "stream.domain" = ''
+        reverse_proxy 127.0.0.1:8096 {
+          flush_interval -1
+        }
+      '';
+    };
   };
 
   # Keeps walla.domain pointed at the home IP, through Cloudflare's proxy.
