@@ -46,6 +46,48 @@
   # Roon ARC (remote access). The router forwards this port here.
   networking.firewall.allowedTCPPorts = [ 55000 ];
 
+  # File shares, as on the old sansscreen container. Everything written through
+  # a share belongs to kingscott:users. The Samba password came over in
+  # /var/lib/samba/private/passdb.tdb.
+  services.samba =
+    let
+      share = path: {
+        inherit path;
+        "force user" = "kingscott";
+        "force group" = "users";
+        "create mask" = "0774";
+        "force create mode" = "0774";
+        "directory mask" = "0775";
+        "force directory mode" = "0775";
+        browseable = "yes";
+        writable = "yes";
+        "guest ok" = "no";
+      };
+    in
+    {
+      enable = true;
+      openFirewall = true;
+      settings = {
+        global = {
+          "server string" = "newcrobuzon";
+          workgroup = "WORKGROUP";
+          security = "user";
+          "map to guest" = "Bad User";
+          "name resolve order" = "bcast host";
+          "hosts allow" = "192.168.4.0/22 127.0.0.1";
+          "hosts deny" = "0.0.0.0/0";
+        };
+        lightbox = share "/lightbox";
+        music = share "/music";
+        docker = share "/docker";
+      };
+    };
+  # Lets Windows find the shares under Network.
+  services.samba-wsdd = {
+    enable = true;
+    openFirewall = true;
+  };
+
   services.tailscale = {
     enable = true;
     openFirewall = true;
