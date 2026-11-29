@@ -1,5 +1,5 @@
-# ahs: home server (Threadripper 2950X, 32 GB). Headless and standalone: no
-# modules shared with the laptops.
+# newcrobuzon: home server (Threadripper 2950X, 32 GB). Headless and standalone:
+# no modules shared with the laptops.
 #
 # Disks:
 #   WD SN770 NVMe     pool "flash": the system (root, nix, var, home) and app data
@@ -8,14 +8,14 @@
 #   ADATA SX930       the old Proxmox install, kept as a way back. Holds a copy
 #                     of the old NVMe pool as a file in Proxmox's root.
 #
-# /etc/nixos on ahs is a clone of this repo. To update:
+# /etc/nixos on newcrobuzon is a clone of this repo. To update:
 #   sudo git -C /etc/nixos pull && sudo nixos-rebuild switch
 { pkgs, ... }:
 
 {
   imports = [ ./hardware-configuration.nix ];
 
-  networking.hostName = "ahs";
+  networking.hostName = "newcrobuzon";
   # Same host ID as the old Proxmox install, so the roon pool imports without
   # -f. The installer exports flash before the first boot.
   networking.hostId = "ed1d4873";
@@ -47,7 +47,7 @@
     options = "--delete-older-than 14d";
   };
 
-  # ahs.local on the LAN. modules/avahi.nix uses option names that 26.11
+  # newcrobuzon.local on the LAN. modules/avahi.nix uses option names that 26.11
   # renamed, so this host sets its own.
   services.avahi = {
     enable = true;

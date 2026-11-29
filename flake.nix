@@ -1,7 +1,7 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
-    # The home server (ahs) runs the stable release; the laptops stay on unstable.
+    # The home server (newcrobuzon) runs the stable release; the laptops stay on unstable.
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
     home-manager = {
       url = "github:nix-community/home-manager";
@@ -83,9 +83,9 @@
       };
 
       # Home server. Standalone: none of the shared desktop modules.
-      nixosConfigurations.ahs = nixpkgs-stable.lib.nixosSystem {
+      nixosConfigurations.newcrobuzon = nixpkgs-stable.lib.nixosSystem {
         system = "x86_64-linux";
-        modules = [ ./machines/ahs ];
+        modules = [ ./machines/newcrobuzon ];
       };
     };
 }
