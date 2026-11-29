@@ -67,6 +67,18 @@
     iptables -A nixos-fw -s 192.168.4.0/22 -j nixos-fw-accept
   '';
 
+  # Jellyfin, with the data from the old LXC in /var/lib/jellyfin. Its own
+  # encoding.xml already picks NVENC. The module's hardwareAcceleration option
+  # isn't used: it limits the service to one device, and NVENC needs
+  # /dev/nvidia0, /dev/nvidiactl and /dev/nvidia-uvm.
+  services.jellyfin = {
+    enable = true;
+    openFirewall = true;
+  };
+  # New files in /lightbox aren't readable by others (default ACL), so Jellyfin
+  # reads the media through the users group.
+  users.users.jellyfin.extraGroups = [ "users" ];
+
   # File shares, as on the old sansscreen container. Everything written through
   # a share belongs to kingscott:users. The Samba password came over in
   # /var/lib/samba/private/passdb.tdb.
