@@ -399,6 +399,8 @@ in
     openFirewall = true;
     settings = {
       PasswordAuthentication = false;
+      # Keyboard-interactive login asks for the same Unix password through PAM.
+      KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
     };
   };
