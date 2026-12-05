@@ -1,25 +1,34 @@
 { pkgs, ... }:
 
-let
-  set-power-profile = pkgs.writeShellScript "set-power-profile" ''
-    online=$(cat /sys/class/power_supply/ADP1/online 2>/dev/null || echo "1")
-    if [ "$online" = "1" ]; then
-      ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set balanced
-    else
-      ${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver
-    fi
-  '';
-in
 {
-  imports = [ ./hardware-configuration.nix ];
+  imports = [ ./hardware-configuration.nix ../../modules/wallabag.nix ../../modules/vaultwarden.nix ../../modules/miniflux.nix ../../modules/homebridge.nix ];
 
   networking.hostName = "dbook";
 
+  # Wallabag (read-it-later) runs here via oci-containers; see
+  # modules/wallabag.nix for the container definitions migrated from the
+  # old docker-compose stack.
+  #
+  # Vaultwarden (password server) runs here natively via services.vaultwarden;
+  # see modules/vaultwarden.nix. Its admin-panel secret lives in
+  # /var/lib/vaultwarden/admin.env on this host, not in the repo.
+  #
+  # Miniflux (RSS reader) runs here natively via services.miniflux with a
+  # local PostgreSQL database; see modules/miniflux.nix. Its first-boot
+  # admin credentials live in /var/lib/miniflux/admin.env on this host,
+  # not in the repo.
+
   # SSH access from the framebook laptop; its key is authorized for
-  # key/config transfers between machines on the LAN.
+  # key/config transfers between machines on the LAN. Key-only auth — no
+  # passwords, no keyboard-interactive prompts, no root login.
   services.openssh = {
     enable = true;
     openFirewall = true;
+    settings = {
+      PasswordAuthentication = false;
+      KbdInteractiveAuthentication = false;
+      PermitRootLogin = "no";
+    };
   };
 
   users.users.kingscott.openssh.authorizedKeys.keys = [
@@ -30,22 +39,36 @@ in
     "broadcom-sta-6.30.223.271-59-6.12.82"
   ];
 
+  # This box doubles as a self-hosted services machine (Wallabag, Vaultwarden,
+  # Miniflux above), so it must stay reachable even with the lid closed. The
+  # lid events are ignored, and the suspend/hibernate systemd targets are
+  # disabled outright so nothing — logind, Plasma's powerdevil, a stray CLI
+  # call — can put the machine to sleep. Note this also disables *manual*
+  # suspend; unplug and power off instead when traveling.
   services.logind = {
     settings = {
-      Login.HandleLidSwitch = "suspend";
-      Login.HandleLidSwitchExternalPower = "suspend";
+      Login.HandleLidSwitch = "ignore";
+      Login.HandleLidSwitchExternalPower = "ignore";
     };
   };
+  systemd.targets.sleep.enable = false;
 
-  systemd.services.power-profile-switch = {
-    description = "Switch power profile based on AC state";
+  # Pin the power profile to power-saver: this box runs self-hosted services
+  # and stays plugged in with the lid closed, so performance headroom matters
+  # less than low heat/fan noise. nixpkgs has no declarative option for the
+  # profile, so a oneshot at boot sets it (power-profiles-daemon defaults to
+  # balanced).
+  #
+  # Note powerprofilesctl is a thin DBus client — anything (including the user)
+  # can switch the profile back at runtime; this just pins the boot default.
+  systemd.services.set-power-profile = {
+    description = "Set power profile to power-saver";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "power-profiles-daemon.service" ];
+    wants = [ "power-profiles-daemon.service" ];
     serviceConfig = {
       Type = "oneshot";
-      ExecStart = "${set-power-profile}";
+      ExecStart = "${pkgs.power-profiles-daemon}/bin/powerprofilesctl set power-saver";
     };
   };
-
-  services.udev.extraRules = ''
-    ACTION=="change", SUBSYSTEM=="power_supply", ATTR{type}=="Mains", RUN+="${pkgs.systemd}/bin/systemctl start --no-block power-profile-switch.service"
-  '';
 }
