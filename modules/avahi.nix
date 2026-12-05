@@ -6,12 +6,11 @@
     nssmdns4 = true;
     openFirewall = true;
     # Announce the host's own address record so <hostname>.local resolves
-    # across machines. publish.enable is the master switch — without it the
-    # daemon runs with disable-publishing=yes and ignores the options below.
-    publish = {
-      enable = true;
-      addresses = true;
-      workstation = true;
+    # across machines. These map directly to avahi-daemon's [publish] section.
+    settings.publish = {
+      "disable-publishing" = false;
+      "publish-addresses" = true;
+      "publish-workstation" = true;
     };
   };
 }
