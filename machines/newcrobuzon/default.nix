@@ -424,6 +424,13 @@ in
       # Keyboard-interactive login asks for the same Unix password through PAM.
       KbdInteractiveAuthentication = false;
       PermitRootLogin = "no";
+      # Only allow post-quantum hybrid key exchange. Clients without
+      # ML-KEM or sntrup761 support (OpenSSH older than 9.0) cannot connect.
+      KexAlgorithms = [
+        "mlkem768x25519-sha256"
+        "sntrup761x25519-sha512"
+        "sntrup761x25519-sha512@openssh.com"
+      ];
     };
   };
 
