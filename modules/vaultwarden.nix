@@ -38,10 +38,9 @@
       # machine's proxy and adjust here if you pick a different name.
       DOMAIN = "https://vault.u00dok.ca";
 
-      # Left on so the first account can be created. Flip to false and
-      # rebuild once yours exists — the server is reachable from the
-      # internet through the proxy.
-      SIGNUPS_ALLOWED = true;
+      # Signups are invite-only: new users must be invited through the
+      # admin panel (/admin) or an org invitation.
+      SIGNUPS_ALLOWED = false;
 
       ROCKET_LOG = "critical";
     };
