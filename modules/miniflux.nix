@@ -35,7 +35,7 @@
       # the favicon origin come out wrong. Assumes the same DNS scheme as
       # walla.u00dok.ca — point rss.u00dok.ca at this machine's proxy and
       # adjust here if you pick a different name.
-      BASE_URL = "https://rss.u00dok.ca";
+      #BASE_URL = "https://miniflux.u00dok.ca";
 
       # Required for the first start against the restored dump: it may be
       # from an older Miniflux version.
