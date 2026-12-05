@@ -9,7 +9,7 @@
 
   # Wayland session bits + the NNN shell.
   environment.systemPackages = with pkgs; [
-    noctalia-shell
+    noctalia
     quickshell
     mako
     fuzzel
