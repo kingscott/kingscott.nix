@@ -1,6 +1,8 @@
 {
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+    # The home server (newcrobuzon) runs the stable release; the laptops stay on unstable.
+    nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.11";
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -19,7 +21,7 @@
     };
   };
 
-  outputs = { self, nixpkgs, home-manager, claude-desktop, niri, zen-browser, ... }:
+  outputs = { self, nixpkgs, nixpkgs-stable, home-manager, claude-desktop, niri, zen-browser, ... }:
     let
       # Shared across every machine: desktop, packages, window manager, and
       # home-manager wiring. Per-machine hardware lives under ./machines/<name>.
@@ -66,6 +68,12 @@
             home-manager.users.kingscott.imports = [ ./home ./machines/dbook/home.nix ];
           }
         ];
+      };
+
+      # Home server. Standalone: none of the shared desktop modules.
+      nixosConfigurations.newcrobuzon = nixpkgs-stable.lib.nixosSystem {
+        system = "x86_64-linux";
+        modules = [ ./machines/newcrobuzon ];
       };
     };
 }
