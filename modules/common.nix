@@ -114,7 +114,6 @@
     libxinerama
     localsend
     nautilus
-    neovim
     nerd-fonts.caskaydia-cove
     openssh
     pavucontrol
