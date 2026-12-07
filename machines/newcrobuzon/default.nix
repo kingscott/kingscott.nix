@@ -1,5 +1,5 @@
-# newcrobuzon: home server (Threadripper 2950X, 32 GB). Headless and standalone:
-# no modules shared with the laptops.
+# newcrobuzon: home server (Threadripper 2950X, 32 GB). Headless. The only
+# module it shares with the laptops is modules/neovim.nix.
 #
 # Disks:
 #   WD SN770 NVMe     pool "flash": the system (root, nix, var, home) and app data
