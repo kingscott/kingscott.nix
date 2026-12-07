@@ -28,6 +28,7 @@
       sharedModules = [
         ./modules/common.nix
         ./modules/avahi.nix
+        ./modules/neovim.nix
         ./modules/niri.nix
         niri.nixosModules.niri
         home-manager.nixosModules.home-manager
@@ -70,10 +71,10 @@
         ];
       };
 
-      # Home server. Standalone: none of the shared desktop modules.
+      # Home server. None of the shared desktop modules.
       nixosConfigurations.newcrobuzon = nixpkgs-stable.lib.nixosSystem {
         system = "x86_64-linux";
-        modules = [ ./machines/newcrobuzon ];
+        modules = [ ./modules/neovim.nix ./machines/newcrobuzon ];
       };
     };
 }
