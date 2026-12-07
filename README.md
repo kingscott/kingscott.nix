@@ -11,6 +11,7 @@ machines/       per-machine config and hardware
   dbook/        2015 MacBook Air
 modules/
   common.nix    shared packages, desktop, and user settings
+  neovim.nix    Neovim and its config, on every machine
 flake.nix       defines nixosConfigurations for each machine
 ```
 
