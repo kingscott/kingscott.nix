@@ -30,7 +30,6 @@
         ./modules/avahi.nix
         ./modules/neovim.nix
         ./modules/niri.nix
-        ./modules/rebuild.nix
         niri.nixosModules.niri
         home-manager.nixosModules.home-manager
         {
@@ -75,7 +74,7 @@
       # Home server. None of the shared desktop modules.
       nixosConfigurations.newcrobuzon = nixpkgs-stable.lib.nixosSystem {
         system = "x86_64-linux";
-        modules = [ ./modules/neovim.nix ./modules/rebuild.nix ./machines/newcrobuzon ];
+        modules = [ ./modules/neovim.nix ./machines/newcrobuzon ];
       };
     };
 }
