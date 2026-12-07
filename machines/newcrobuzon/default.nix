@@ -1,5 +1,5 @@
-# newcrobuzon: home server (Threadripper 2950X, 32 GB). Headless. It shares
-# only modules/neovim.nix and modules/rebuild.nix with the laptops.
+# newcrobuzon: home server (Threadripper 2950X, 32 GB). Headless. The only
+# module it shares with the laptops is modules/neovim.nix.
 #
 # Disks:
 #   WD SN770 NVMe     pool "flash": the system (root, nix, var, home) and app data
@@ -32,6 +32,9 @@ in
   # Same host ID as the old Proxmox install, so the roon pool imports without
   # -f. The installer exports flash before the first boot.
   networking.hostId = "ed1d4873";
+
+  # Rebuilds this machine. Pull first: sudo git -C /etc/nixos pull
+  environment.shellAliases.mnx = "sudo nixos-rebuild switch --flake /etc/nixos#newcrobuzon";
 
   # DHCP. The UniFi gateway reserves 192.168.5.100 for this machine.
 
