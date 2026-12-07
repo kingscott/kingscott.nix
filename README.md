@@ -12,7 +12,6 @@ machines/       per-machine config and hardware
 modules/
   common.nix    shared packages, desktop, and user settings
   neovim.nix    Neovim and its config, on every machine
-  rebuild.nix   the mnx rebuild alias, on every machine
 flake.nix       defines nixosConfigurations for each machine
 ```
 
