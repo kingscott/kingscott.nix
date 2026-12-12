@@ -41,6 +41,7 @@ in
   # Unfree packages, allowed by name.
   nixpkgs.config.allowUnfreePredicate = pkg:
     builtins.elem (lib.getName pkg) [
+      "claude-code"
       "nvidia-kernel-modules"
       "nvidia-x11"
       "rex"
@@ -450,6 +451,7 @@ in
   environment.systemPackages = with pkgs; [
     # Finds the NVIDIA library in /run/opengl-driver, so btop shows the GPU.
     (btop.override { cudaSupport = true; })
+    claude-code
     git
     pciutils
     rsync
