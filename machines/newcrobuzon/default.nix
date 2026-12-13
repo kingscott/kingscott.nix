@@ -43,6 +43,7 @@ in
     builtins.elem (lib.getName pkg) [
       "nvidia-kernel-modules"
       "nvidia-x11"
+      "rex"
       "roon-server"
     ];
 
