@@ -46,6 +46,19 @@
     "broadcom-sta-6.30.223.271-59-6.12.82"
   ];
 
+  # The proprietary Broadcom `wl` driver can't change the card's MAC address,
+  # so NetworkManager's MAC randomization only fails (logged as
+  # "do-change-link: failure 23") and gives no privacy. Use the card's real
+  # MAC for scanning and connections.
+  #
+  # (The Wi-Fi drops every ~11s that surfaced this were caused by Plasma's
+  # powerdevil retrying an idle suspend that `systemd.targets.sleep` blocks;
+  # fixed by setting AutoSuspendAction/LidAction=0 in ~/.config/powerdevilrc.)
+  networking.networkmanager.wifi = {
+    scanRandMacAddress = false;
+    macAddress = "permanent";
+  };
+
   # This box doubles as a self-hosted services machine (Wallabag, Vaultwarden,
   # Miniflux above), so it must stay reachable even with the lid closed. The
   # lid events are ignored, and the suspend/hibernate systemd targets are
