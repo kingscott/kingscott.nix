@@ -26,7 +26,11 @@ let
   };
 in
 {
-  imports = [ ./hardware-configuration.nix ];
+  imports = [
+    ./hardware-configuration.nix
+    ../../modules/wallabag.nix
+    ../../modules/miniflux.nix
+  ];
 
   networking.hostName = "newcrobuzon";
   # Same host ID as the old Proxmox install, so the roon pool imports without
@@ -226,9 +230,10 @@ in
   ];
   systemd.services.bookorbit-migrate.serviceConfig.BindPaths = [ "/var/lib/bookorbit:/data" ];
 
-  # Supernote's private cloud, the one app left in Docker. The compose file is
-  # supernote/docker-compose.yml. Its passwords are in /etc/supernote/supernote.env
-  # (root only, not in this repo) and its data in /docker/supernote.
+  # Supernote's private cloud, the one app run via Docker Compose. The compose
+  # file is supernote/docker-compose.yml. Its passwords are in
+  # /etc/supernote/supernote.env (root only, not in this repo) and its data in
+  # /docker/supernote. (Wallabag also uses Docker, via modules/wallabag.nix.)
   virtualisation.docker.enable = true;
   systemd.services.supernote =
     let
@@ -248,10 +253,9 @@ in
       };
     };
 
-  # Reverse proxy for the domain sites. The names point at the Tailscale
-  # address (walla goes through Cloudflare's proxy), so certificates use the
-  # Cloudflare DNS challenge. The token is in a root-only file, not in this repo,
-  # shared with cloudflare-ddns.
+  # Reverse proxy for the domain sites. Private names point at the Tailscale
+  # address; public ones go through Cloudflare's proxy. Certificates use the
+  # Cloudflare DNS challenge. The token is in a root-only file, not in this repo.
   services.caddy = {
     enable = true;
     openFirewall = true;
@@ -297,9 +301,9 @@ in
       "dl.domain" = "import scott\nreverse_proxy 10.200.0.2:9091";
       "mealie.domain" = "reverse_proxy 127.0.0.1:9925";
       "sn.domain" = "import scott\nreverse_proxy 127.0.0.1:19072";
-      "miniflux.domain" = "reverse_proxy 192.168.4.36:8081";
+      "miniflux.domain" = "import scott\nreverse_proxy 127.0.0.1:8081";
       "vw.domain" = "reverse_proxy 192.168.4.36:8222";
-      "walla.domain" = "reverse_proxy 192.168.4.36:8080";
+      "walla.domain" = "import scott\nreverse_proxy 127.0.0.1:8080";
       # sonarr and radarr under their URL bases, prowlarr for the rest.
       "r.domain" = ''
         import scott
@@ -321,15 +325,6 @@ in
         }
       '';
     };
-  };
-
-  # Keeps walla.domain pointed at the home IP, through Cloudflare's proxy.
-  services.cloudflare-ddns = {
-    enable = true;
-    credentialsFile = "/etc/cloudflare/api-token.env";
-    domains = [ "walla.domain" ];
-    proxied = "true";
-    provider.ipv6 = "none";
   };
 
   # File shares, as on the old sansscreen container. Everything written through
@@ -454,6 +449,7 @@ in
     claude-code
     git
     pciutils
+    pi-coding-agent
     rsync
     smartmontools
     usbutils
