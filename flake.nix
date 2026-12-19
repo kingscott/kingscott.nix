@@ -75,7 +75,16 @@
       # Home server. None of the shared desktop modules.
       nixosConfigurations.newcrobuzon = nixpkgs-stable.lib.nixosSystem {
         system = "x86_64-linux";
-        modules = [ ./modules/neovim.nix ./modules/rex.nix ./machines/newcrobuzon ];
+        modules = [
+          ./modules/neovim.nix
+          ./modules/rex.nix
+          ./machines/newcrobuzon
+          # The restored Miniflux database came from 2.3.6 (the unstable
+          # package), so match that version until nixos-26.11 catches up.
+          ({ ... }: {
+            services.miniflux.package = nixpkgs.legacyPackages.x86_64-linux.miniflux;
+          })
+        ];
       };
     };
 }

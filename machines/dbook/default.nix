@@ -1,22 +1,16 @@
 { pkgs, ... }:
 
 {
-  imports = [ ./hardware-configuration.nix ../../modules/wallabag.nix ../../modules/vaultwarden.nix ../../modules/miniflux.nix ../../modules/homebridge.nix ];
+  imports = [ ./hardware-configuration.nix ../../modules/vaultwarden.nix ../../modules/homebridge.nix ];
 
   networking.hostName = "dbook";
 
-  # Wallabag (read-it-later) runs here via oci-containers; see
-  # modules/wallabag.nix for the container definitions migrated from the
-  # old docker-compose stack.
+  # Wallabag and Miniflux moved to newcrobuzon; only Vaultwarden and
+  # Homebridge remain here.
   #
   # Vaultwarden (password server) runs here natively via services.vaultwarden;
   # see modules/vaultwarden.nix. Its admin-panel secret lives in
   # /var/lib/vaultwarden/admin.env on this host, not in the repo.
-  #
-  # Miniflux (RSS reader) runs here natively via services.miniflux with a
-  # local PostgreSQL database; see modules/miniflux.nix. Its first-boot
-  # admin credentials live in /var/lib/miniflux/admin.env on this host,
-  # not in the repo.
 
   # SSH access from the framebook laptop; its key is authorized for
   # key/config transfers between machines on the LAN. Key-only auth — no
@@ -59,8 +53,8 @@
     macAddress = "permanent";
   };
 
-  # This box doubles as a self-hosted services machine (Wallabag, Vaultwarden,
-  # Miniflux above), so it must stay reachable even with the lid closed. The
+  # This box doubles as a self-hosted services machine (Vaultwarden, Homebridge
+  # above), so it must stay reachable even with the lid closed. The
   # lid events are ignored, and the suspend/hibernate systemd targets are
   # disabled outright so nothing — logind, Plasma's powerdevil, a stray CLI
   # call — can put the machine to sleep. Note this also disables *manual*
