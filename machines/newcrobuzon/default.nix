@@ -30,6 +30,7 @@ in
     ./hardware-configuration.nix
     ../../modules/wallabag.nix
     ../../modules/miniflux.nix
+    ../../modules/vaultwarden.nix
   ];
 
   networking.hostName = "newcrobuzon";
@@ -302,7 +303,7 @@ in
       "mealie.domain" = "reverse_proxy 127.0.0.1:9925";
       "sn.domain" = "import scott\nreverse_proxy 127.0.0.1:19072";
       "miniflux.domain" = "import scott\nreverse_proxy 127.0.0.1:8081";
-      "vw.domain" = "reverse_proxy 192.168.4.36:8222";
+      "vw.domain" = "reverse_proxy 127.0.0.1:8222";
       "walla.domain" = "import scott\nreverse_proxy 127.0.0.1:8080";
       # sonarr and radarr under their URL bases, prowlarr for the rest.
       "r.domain" = ''

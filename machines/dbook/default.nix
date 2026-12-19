@@ -1,16 +1,12 @@
 { pkgs, ... }:
 
 {
-  imports = [ ./hardware-configuration.nix ../../modules/vaultwarden.nix ];
+  imports = [ ./hardware-configuration.nix ];
 
   networking.hostName = "dbook";
 
-  # Wallabag and Miniflux moved to newcrobuzon and Homebridge was removed;
-  # only Vaultwarden remains here.
-  #
-  # Vaultwarden (password server) runs here natively via services.vaultwarden;
-  # see modules/vaultwarden.nix. Its admin-panel secret lives in
-  # /var/lib/vaultwarden/admin.env on this host, not in the repo.
+  # Wallabag, Miniflux and Vaultwarden moved to newcrobuzon, and Homebridge
+  # was removed.
 
   # SSH access from the framebook laptop; its key is authorized for
   # key/config transfers between machines on the LAN. Key-only auth — no
@@ -53,8 +49,8 @@
     macAddress = "permanent";
   };
 
-  # This box doubles as a self-hosted services machine (Vaultwarden above),
-  # so it must stay reachable even with the lid closed. The lid events are ignored, and the suspend/hibernate systemd targets are
+  # This box must stay reachable even with the lid closed. The lid events are
+  # ignored, and the suspend/hibernate systemd targets are
   # disabled outright so nothing — logind, Plasma's powerdevil, a stray CLI
   # call — can put the machine to sleep. Note this also disables *manual*
   # suspend; unplug and power off instead when traveling.
