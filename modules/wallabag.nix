@@ -18,7 +18,7 @@
 
 {
   virtualisation.oci-containers = {
-    backend = "docker"; # docker is enabled in modules/common.nix
+    backend = "docker"; # docker is enabled on newcrobuzon for Supernote
 
     containers = {
       wallabag = {
